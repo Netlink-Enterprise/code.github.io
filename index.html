@@ -1,12 +1,6 @@
-<!DOCTYPE html>
-<html>
-<head>
-<title>Page Title</title>
-</head>
-<body>
-
-<h1>This is the code</h1>
-<p># Import libraries
+<h3>This is the code</h3>
+<pre><code class="language-python">
+# Import libraries
 from time import sleep, time
 import RPi.GPIO as GPIO
 
@@ -98,8 +92,5 @@ try:
 except KeyboardInterrupt:
     print("\nStopping...")
     stop()
-    GPIO.cleanup()</p>
-
-</body>
-</html>
-
+    GPIO.cleanup()
+</code></pre>
