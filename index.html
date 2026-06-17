@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Page Title</title>
+</head>
+<body>
+
+<h1>This is the code</h1>
+<p># Import libraries
+from time import sleep, time
+import RPi.GPIO as GPIO
+
+# Setup GPIO
+GPIO.setmode(GPIO.BOARD)
+GPIO.setwarnings(False)
+
+# Pin Definitions
+PWMA, AIN1, AIN2 = 12, 16, 18
+PWMB, BIN1, BIN2 = 11, 15, 13
+STBY = 22
+TRIG, ECHO = 29, 33
+
+# GPIO Initialization
+for pin in [PWMA, AIN1, AIN2, PWMB, BIN1, BIN2, STBY, TRIG]:
+    GPIO.setup(pin, GPIO.OUT)
+GPIO.setup(ECHO, GPIO.IN)
+
+GPIO.output(TRIG, False)
+GPIO.output(STBY, GPIO.HIGH)
+
+# PWM Setup
+pwma = GPIO.PWM(PWMA, 100)
+pwmb = GPIO.PWM(PWMB, 100)
+pwma.start(0)
+pwmb.start(0)
+
+# Motor Control Functions
+def runMotor(motor, speed, direction):
+    GPIO.output(STBY, GPIO.HIGH)
+    in1, in2 = (GPIO.HIGH, GPIO.LOW) if direction == 0 else (GPIO.LOW, GPIO.HIGH)
+    if motor == 0:
+        GPIO.output(AIN1, in1); GPIO.output(AIN2, in2)
+        pwma.ChangeDutyCycle(speed)
+    else:
+        GPIO.output(BIN1, in1); GPIO.output(BIN2, in2)
+        pwmb.ChangeDutyCycle(speed)
+
+def forward(speed):
+    runMotor(0, speed, 0); runMotor(1, speed, 0)
+
+def backward(speed):
+    runMotor(0, speed, 1); runMotor(1, speed, 1)
+
+def stop():
+    pwma.ChangeDutyCycle(0); pwmb.ChangeDutyCycle(0)
+
+def turnRight(speed):
+    runMotor(0, speed, 0); runMotor(1, speed, 1)
+
+def get_distance():
+    GPIO.output(TRIG, True)
+    sleep(0.00001)
+    GPIO.output(TRIG, False)
+    
+    timeout = time() + 0.04
+    while GPIO.input(ECHO) == 0:
+        if time() > timeout: return 100
+    start = time()
+    while GPIO.input(ECHO) == 1:
+        if time() > timeout: return 100
+    end = time()
+    return round((end - start) * 17150, 1)
+
+# Main Loop
+try:
+    print("Robot active. Press Ctrl+C to stop.")
+    while True:
+        dist = get_distance()
+        
+        # Only print valid readings to avoid spam
+        if dist < 100:
+            print(f"Distance: {dist} cm")
+        
+        if dist > 40:
+            forward(55)
+        elif dist > 20:
+            forward(35)
+        else:
+            stop()
+            sleep(0.2)
+            backward(40) # Backup a bit
+            sleep(0.3)
+            turnRight(50) # Turn away
+            sleep(0.4)
+            
+        sleep(0.05)
+
+except KeyboardInterrupt:
+    print("\nStopping...")
+    stop()
+    GPIO.cleanup()</p>
+
+</body>
+</html>
+
