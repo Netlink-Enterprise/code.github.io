@@ -1,152 +1,198 @@
 <h3>This is the code</h3>
 <pre><code class="language-python">
-# Import time library for delays and timing
 from time import sleep, time
-
-# Import Raspberry Pi GPIO library
 import RPi.GPIO as GPIO
 
-# -----------------------------
-# Use BOARD pin numbering
-# -----------------------------
-GPIO.setmode(GPIO.BOARD)           # Use physical pin numbers
-GPIO.setwarnings(False)           # Disable GPIO warnings
+# =========================
+# GPIO SETUP
+# =========================
+GPIO.setmode(GPIO.BOARD)
+GPIO.setwarnings(False)
 
-# -----------------------------
-# TB6612FNG Motor Pins
-# -----------------------------
-PWMA = 12     # Left motor speed
-AIN1 = 16     # Left motor direction
-AIN2 = 18     # Left motor direction
 
-PWMB = 11     # Right motor speed
-BIN1 = 15     # Right motor direction
-BIN2 = 13     # Right motor direction
+# =========================
+# TB6612FNG PINS
+# =========================
+PWMA = 12
+AIN1 = 16
+AIN2 = 18
 
-STBY = 22     # Motor driver enable
+PWMB = 11
+BIN1 = 15
+BIN2 = 13
 
-# -----------------------------
-# Ultrasonic Sensor Pins
-# -----------------------------
-TRIG = 29     # Ultrasonic trigger
-ECHO = 33     # Ultrasonic echo
+STBY = 22
 
-# -----------------------------
-# Setup motor pins
-# -----------------------------
-GPIO.setup(PWMA, GPIO.OUT)         # Set left motor PWM pin as output
-GPIO.setup(AIN1, GPIO.OUT)         # Set left motor direction pin
-GPIO.setup(AIN2, GPIO.OUT)         # Set left motor direction pin
-GPIO.setup(PWMB, GPIO.OUT)         # Set right motor PWM pin as output
-GPIO.setup(BIN1, GPIO.OUT)         # Set right motor direction pin
-GPIO.setup(BIN2, GPIO.OUT)         # Set right motor direction pin
-GPIO.setup(STBY, GPIO.OUT)         # Set motor standby pin
 
-# -----------------------------
-# Setup ultrasonic pins
-# -----------------------------
-GPIO.setup(TRIG, GPIO.OUT)         # Set trigger pin as output
-GPIO.setup(ECHO, GPIO.IN)          # Set echo pin as input
+# =========================
+# HC-SR04 PINS
+# =========================
+TRIG = 29
+ECHO = 33
 
-GPIO.output(TRIG, False)           # Make sure trigger is off
-GPIO.output(STBY, GPIO.HIGH)       # Enable motor driver
-sleep(2)                           # Let sensor settle
 
-# -----------------------------
-# Create PWM objects
-# -----------------------------
-pwma = GPIO.PWM(PWMA, 100)         # Left motor PWM at 100Hz
-pwmb = GPIO.PWM(PWMB, 100)         # Right motor PWM at 100Hz
+# =========================
+# SETUP
+# =========================
+for pin in [
+    PWMA, AIN1, AIN2,
+    PWMB, BIN1, BIN2,
+    STBY, TRIG
+]:
+    GPIO.setup(pin, GPIO.OUT)
 
-pwma.start(0)                      # Start left motor stopped
-pwmb.start(0)                      # Start right motor stopped
+GPIO.setup(ECHO, GPIO.IN)
 
-# -----------------------------
-# Motor control functions
-# -----------------------------
-def runMotor(motor, speed, direction):
-    GPIO.output(STBY, GPIO.HIGH)   # Enable motor driver
+GPIO.output(STBY, GPIO.HIGH)
+GPIO.output(TRIG, GPIO.LOW)
 
-    if direction == 0:            # Forward
-        in1 = GPIO.HIGH
-        in2 = GPIO.LOW
-    else:                         # Reverse
-        in1 = GPIO.LOW
-        in2 = GPIO.HIGH
+sleep(2)
 
-    if motor == 0:                # Left motor
-        GPIO.output(AIN1, in1)
-        GPIO.output(AIN2, in2)
-        pwma.ChangeDutyCycle(speed)
-    else:                         # Right motor
-        GPIO.output(BIN1, in1)
-        GPIO.output(BIN2, in2)
-        pwmb.ChangeDutyCycle(speed)
 
-def forward(speed):
-    runMotor(0, speed, 0)
-    runMotor(1, speed, 0)
+# =========================
+# PWM SETUP
+# =========================
+leftMotor = GPIO.PWM(PWMA, 100)
+rightMotor = GPIO.PWM(PWMB, 100)
+
+leftMotor.start(0)
+rightMotor.start(0)
+
+
+
+# =========================
+# MOTOR FUNCTIONS
+# =========================
+
+def forward(speed=50):
+
+    GPIO.output(AIN1, GPIO.HIGH)
+    GPIO.output(AIN2, GPIO.LOW)
+
+    GPIO.output(BIN1, GPIO.HIGH)
+    GPIO.output(BIN2, GPIO.LOW)
+
+    leftMotor.ChangeDutyCycle(speed)
+    rightMotor.ChangeDutyCycle(speed)
+
+
+
+def turnRight(speed=55):
+
+    GPIO.output(AIN1, GPIO.HIGH)
+    GPIO.output(AIN2, GPIO.LOW)
+
+    GPIO.output(BIN1, GPIO.LOW)
+    GPIO.output(BIN2, GPIO.HIGH)
+
+    leftMotor.ChangeDutyCycle(speed)
+    rightMotor.ChangeDutyCycle(speed)
+
+
 
 def stop():
-    pwma.ChangeDutyCycle(0)
-    pwmb.ChangeDutyCycle(0)
 
-def turnLeft(speed):
-    runMotor(0, speed//2, 1)   # Left motor slow reverse
-    runMotor(1, speed, 0)     # Right motor forward
+    leftMotor.ChangeDutyCycle(0)
+    rightMotor.ChangeDutyCycle(0)
 
-def turnRight(speed):
-    runMotor(0, speed, 0)     # Left motor forward
-    runMotor(1, speed//2, 1)  # Right motor slow reverse
 
-# -----------------------------
-# Ultrasonic distance function
-# -----------------------------
-def get_distance():
-    GPIO.output(TRIG, True)
+
+# =========================
+# ULTRASONIC SENSOR
+# =========================
+
+def getDistance():
+
+    GPIO.output(TRIG, GPIO.LOW)
+    sleep(0.002)
+
+    GPIO.output(TRIG, GPIO.HIGH)
     sleep(0.00001)
-    GPIO.output(TRIG, False)
 
-    timeout = time() + 0.03
+    GPIO.output(TRIG, GPIO.LOW)
+
+
+    timeout = time() + 0.05
+
+    start = 0
+    end = 0
+
 
     while GPIO.input(ECHO) == 0:
+
         if time() > timeout:
             return 100
 
-    start = time()
+        start = time()
+
+
 
     while GPIO.input(ECHO) == 1:
+
         if time() > timeout:
             return 100
 
-    end = time()
+        end = time()
 
-    return (end - start) * 17150
 
-# -----------------------------
-# Main robot loop
-# -----------------------------
+
+    distance = (end - start) * 17150
+
+    return round(distance, 1)
+
+
+
+# =========================
+# MAIN ROBOT LOOP
+# =========================
+
 try:
+
     while True:
-        dist = get_distance()                     # Read distance
-        print("Distance:", round(dist,1), "cm")   # Print it
 
-        if dist > 40:                             # If path is clear
-            forward(55)                          # Drive forward calmly
+        dist = getDistance()
 
-        elif dist > 20:                           # If getting closer
-            forward(35)                          # Slow down
+        print("Distance:", dist, "cm")
 
-        else:                                     # If obstacle very close
-            stop()                               # Stop
+
+        # Object closer than 10 cm
+        if 0 < dist < 10:
+
+            print("Obstacle detected!")
+
+            stop()
             sleep(0.2)
-            turnRight(50)                        # Turn away
-            sleep(0.5)
+
+            turnRight(55)
+            sleep(0.45)
+
+            stop()
+            sleep(0.2)
+
+
+        else:
+
+            forward(50)
+
+
 
         sleep(0.05)
 
+
+
 except KeyboardInterrupt:
+
+    print("Robot stopped")
+
+
+
+finally:
+
     stop()
+
+    leftMotor.stop()
+    rightMotor.stop()
+
     GPIO.cleanup()
 
 </code></pre>
