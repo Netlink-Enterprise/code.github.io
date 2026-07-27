@@ -3,92 +3,133 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI Assistant on Raspberry Pi with Ollama</title>
+    <title>AI Assistant on Raspberry Pi with Ollama - RootSaid Style</title>
     <style>
+        :root {
+            --rs-primary: #0073aa;
+            --rs-dark: #23282d;
+            --rs-light: #f1f1f1;
+            --rs-border: #ccd0d4;
+            --rs-code-bg: #272822;
+            --rs-code-text: #f8f8f2;
+        }
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            line-height: 1.6;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+            line-height: 1.7;
             margin: 0;
             padding: 0;
-            color: #333;
-            background-color: #f9f9f9;
+            color: #3c434a;
+            background-color: #ffffff;
         }
-        header {
-            background: linear-gradient(135deg, #6e48aa 0%, #9d50bb 100%);
+        .site-header {
+            background-color: var(--rs-dark);
             color: white;
-            padding: 2rem 0;
-            text-align: center;
+            padding: 1.5rem 2rem;
+            border-bottom: 4px solid var(--rs-primary);
         }
-        header h1 {
+        .site-header h1 {
             margin: 0;
-            font-size: 2.5rem;
-        }
-        header p {
-            margin: 0.5rem 0 0;
-            font-size: 1.2rem;
+            font-size: 1.5rem;
+            font-weight: 400;
         }
         .container {
-            max-width: 1200px;
+            max-width: 800px;
             margin: 2rem auto;
-            padding: 0 1rem;
+            padding: 0 1.5rem;
         }
-        .section {
-            background: white;
-            border-radius: 8px;
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-            padding: 2rem;
+        article h1 {
+            font-size: 2.2rem;
+            color: #111;
+            margin-bottom: 0.5rem;
+        }
+        .post-meta {
+            font-size: 0.85rem;
+            color: #646970;
             margin-bottom: 2rem;
+            border-bottom: 1px solid var(--rs-border);
+            padding-bottom: 1rem;
         }
-        .section h2 {
-            color: #6e48aa;
-            border-bottom: 2px solid #6e48aa;
-            padding-bottom: 0.5rem;
+        article h2 {
+            font-size: 1.5rem;
+            color: #1d2327;
+            margin-top: 2rem;
+            border-bottom: 1px solid var(--rs-border);
+            padding-bottom: 0.3rem;
+        }
+        article h3 {
+            font-size: 1.2rem;
+            color: #1d2327;
+        }
+        p {
+            margin-bottom: 1.2rem;
+        }
+        ul, ol {
+            margin-bottom: 1.2rem;
+            padding-left: 2rem;
+        }
+        li {
+            margin-bottom: 0.5rem;
         }
         .video-container {
             display: flex;
-            flex-wrap: wrap;
-            gap: 1rem;
-            justify-content: center;
+            flex-direction: column;
+            gap: 1.5rem;
+            margin: 1.5rem 0;
         }
         .video-wrapper {
-            flex: 1 1 300px;
-            max-width: 560px;
+            position: relative;
+            padding-bottom: 56.25%;
+            height: 0;
+            overflow: hidden;
+            border-radius: 4px;
+            background: #000;
         }
         .video-wrapper iframe {
+            position: absolute;
+            top: 0;
+            left: 0;
             width: 100%;
-            height: 315px;
+            height: 100%;
             border: none;
-            border-radius: 8px;
         }
-        .code-block {
-            background: #f4f4f4;
-            border-radius: 4px;
+        pre {
+            background: var(--rs-code-bg);
+            color: var(--rs-code-text);
             padding: 1rem;
             overflow-x: auto;
-            font-family: 'Courier New', monospace;
+            border-radius: 4px;
+            font-family: Consolas, Monaco, monospace;
             font-size: 0.9rem;
+            margin-bottom: 1.5rem;
         }
-        .code-block pre {
-            margin: 0;
-            white-space: pre-wrap;
+        code {
+            font-family: Consolas, Monaco, monospace;
+            background: rgba(0,0,0,0.05);
+            padding: 0.2rem 0.4rem;
+            border-radius: 3px;
+            font-size: 0.9em;
         }
-        .steps {
-            list-style: none;
+        pre code {
+            background: none;
             padding: 0;
         }
-        .steps li {
-            margin-bottom: 1rem;
-            padding-left: 1.5rem;
-            border-left: 4px solid #6e48aa;
+        blockquote {
+            border-left: 4px solid var(--rs-primary);
+            margin: 1.5rem 0;
+            padding: 0.5rem 1rem;
+            background: var(--rs-light);
+            color: #2c3338;
         }
         footer {
             text-align: center;
-            padding: 1.5rem;
-            background: #333;
-            color: white;
+            padding: 2rem;
+            background: var(--rs-dark);
+            color: #a7aaad;
+            font-size: 0.9rem;
+            margin-top: 4rem;
         }
         footer a {
-            color: #9d50bb;
+            color: #72aee6;
             text-decoration: none;
         }
         footer a:hover {
@@ -97,25 +138,27 @@
     </style>
 </head>
 <body>
-    <header>
-        <h1>AI Assistant on Raspberry Pi with Ollama</h1>
-        <p>Build your own AI assistant using Raspberry Pi, Ollama, and Qwen 5</p>
+
+    <header class="site-header">
+        <h1>RootSaid | Embedded Systems & IoT Engineering</h1>
     </header>
 
     <div class="container">
-        <!-- Introduction Section -->
-        <div class="section">
-            <h2>Introduction</h2>
-            <p>
-                This guide will walk you through setting up an AI assistant on a Raspberry Pi using Ollama and the Qwen 5 model.
-                We'll cover installing Ollama, setting up the AI model, and integrating your custom code to create a functional AI assistant.
-            </p>
-        </div>
+        <article>
+            <h1>AI Assistant on Raspberry Pi with Ollama</h1>
+            <div class="post-meta">
+                <span>By <strong>Manav Bisht</strong></span> | 
+                <span>Published in <strong>Embedded Systems</strong></span>
+            </div>
 
-        <!-- Videos Section -->
-        <div class="section">
+            <p>In this comprehensive tutorial, we will explore how to build a fully functional, localized AI voice assistant on a Raspberry Pi using <strong>Ollama</strong>, <strong>Faster-Whisper</strong>, <strong>Piper TTS</strong>, and an interactive <strong>Pygame</strong> visual interface.</p>
+
+            <blockquote>
+                <p><strong>Note:</strong> Running language models locally on edge devices requires careful tuning of quantization formats to ensure reliable thermal and memory performance on single-board hardware.</p>
+            </blockquote>
+
             <h2>Tutorial Videos</h2>
-            <p>Check out these videos from our YouTube channel to guide you through the process:</p>
+            <p>Watch the complete hardware configuration and software walkthroughs below:</p>
             <div class="video-container">
                 <div class="video-wrapper">
                     <iframe src="https://www.youtube.com/embed/nGPhpUSS5Ak" allowfullscreen></iframe>
@@ -130,67 +173,20 @@
                     <iframe src="https://www.youtube.com/embed/y_IqtAuYuzk" allowfullscreen></iframe>
                 </div>
             </div>
-        </div>
 
-        <!-- Installation Section -->
-        <div class="section">
-            <h2>Installing Ollama on Raspberry Pi</h2>
-            <p>Follow these steps to install Ollama on your Raspberry Pi:</p>
-            <ol class="steps">
-                <li>
-                    <strong>Update your system:</strong>
-                    <div class="code-block">
-                        <pre>sudo apt update && sudo apt upgrade -y</pre>
-                    </div>
-                </li>
-                <li>
-                    <strong>Install dependencies:</strong>
-                    <div class="code-block">
-                        <pre>sudo apt install -y curl wget</pre>
-                    </div>
-                </li>
-                <li>
-                    <strong>Download and install Ollama:</strong>
-                    <div class="code-block">
-                        <pre>curl -fsSL https://ollama.com/install.sh | sh</pre>
-                    </div>
-                </li>
-                <li>
-                    <strong>Verify installation:</strong>
-                    <div class="code-block">
-                        <pre>ollama --version</pre>
-                    </div>
-                </li>
-            </ol>
-        </div>
+            <h2>Step 1: System Update & Dependencies</h2>
+            <p>Before installing the AI architecture, update your Raspberry Pi operating system packages and install audio/video tools:</p>
+            <pre><code>sudo apt update && sudo apt upgrade -y
+sudo apt install -y curl wget python3-pip portaudio19-dev libasound2-dev ffmpeg</code></pre>
 
-        <!-- Model Setup Section -->
-        <div class="section">
-            <h2>Setting Up the Qwen 5 Model</h2>
-            <p>We'll use the Qwen 5 model for this guide. Here's how to set it up:</p>
-            <ol class="steps">
-                <li>
-                    <strong>Pull the Qwen 5 model:</strong>
-                    <div class="code-block">
-                        <pre>ollama pull qwen5</pre>
-                    </div>
-                </li>
-                <li>
-                    <strong>Run the model:</strong>
-                    <div class="code-block">
-                        <pre>ollama run qwen5</pre>
-                    </div>
-                </li>
-            </ol>
-        </div>
+            <h2>Step 2: Installing Ollama</h2>
+            <p>Download and run the official installation script for Ollama to manage local LLM runtimes:</p>
+            <pre><code>curl -fsSL https://ollama.com/install.sh | sh
+ollama pull qwen2.5:0.5b</code></pre>
 
-        <!-- Code Integration Section -->
-        <div class="section">
-            <h2>Integrating Your Custom Code</h2>
-            <p>Here's the final code with Ollama and Qwen 5 add your own ollama information in the code so there is no errors</p>
-            <div class="code-block">
-                <pre>
-#  Final Python code to interact with Ollama and Qwen 5
+            <h2>Step 3: Python Application Script</h2>
+            <p>Create your main assistant script (e.g., <code>voice_assistant.py</code>) using the cleaned code block below:</p>
+            <pre><code># Final Python code to interact with Ollama and Qwen 2.5
 import os
 import wave
 import subprocess
@@ -417,59 +413,16 @@ if __name__ == "__main__":
             print()
     except KeyboardInterrupt:
         print("Exiting...")
-        pygame.quit()
-                </pre>
-            </div>
-            <p>
-                Replace the <code>prompt</code> with your custom input and adjust the code as needed.
-                Ensure your Raspberry Pi is strong enough to handle the ai.
-            </p>
-        </div>
+        pygame.quit()</code></pre>
 
-        <!-- Testing Section -->
-        <div class="section">
-            <h2>Testing and Debugging</h2>
-            <p>Test your setup and debug common issues:</p>
-            <ol class="steps">
-                <li>
-                    <strong>Test the model:</strong>
-                    <p>Run the model and verify that it responds correctly to your prompts.</p>
-                </li>
-                <li>
-                    <strong>Check logs:</strong>
-                    <div class="code-block">
-                        <pre>journalctl -u ollama -f</pre>
-                    </div>
-                </li>
-                <li>
-                    <strong>Common issues:</strong>
-                    <ul>
-                        <li>Ensure your Raspberry Pi has enough storage for the Qwen 5 model.</li>
-                        <li>Check your internet connection if the model fails to pull.</li>
-                        <li>Verify that Ollama is running: <code>systemctl status ollama</code>.</li>
-                    </ul>
-                </li>
-            </ol>
-        </div>
-
-        <!-- Additional Resources Section -->
-        <div class="section">
-            <h2>Additional Resources</h2>
-            <p>Explore more resources to enhance your AI assistant:</p>
-            <ul>
-                <li><a href="https://www.youtube.com/channel/UCDf-ItQImH9TJ0fEGAILazA" target="_blank">Our YouTube Channel</a></li>
-                <li><a href="https://github.com/ollama/ollama" target="_blank">Ollama GitHub Repository</a></li>
-                <li><a href="https://qwenlm.github.io/" target="_blank">Qwen 5 Model</a></li>
-            </ul>
-        </div>
+            <h2>Conclusion</h2>
+            <p>You have successfully constructed a self-hosted voice assistant running entirely offline on your Raspberry Pi. For troubleshooting sound card bindings or service errors, inspect system logs via <code>journalctl -u ollama -f</code>.</p>
+        </article>
     </div>
 
     <footer>
-        <p>&copy; 2026 AI Assistant on Raspberry Pi. All rights reserved.</p>
-        <p>
-            <a href="https://www.youtube.com/channel/UCDf-ItQImH9TJ0fEGAILazA" target="_blank">YouTube Channel</a> |
-            <a href="#" target="_blank">GitHub Repository</a>
-        </p>
+        <p>&copy; 2026 RootSaid. All rights reserved. Built by Manav Bisht.</p>
     </footer>
+
 </body>
 </html>
