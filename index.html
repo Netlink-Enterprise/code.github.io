@@ -187,27 +187,237 @@
         <!-- Code Integration Section -->
         <div class="section">
             <h2>Integrating Your Custom Code</h2>
-            <p>Here's an example of how to integrate your custom code with Ollama and Qwen 5:</p>
+            <p>Here's the final code with Ollama and Qwen 5 add your own ollama information in the code so there is no errors</p>
             <div class="code-block">
                 <pre>
-# Example Python code to interact with Ollama and Qwen 5
-import requests
+#  Final Python code to interact with Ollama and Qwen 5
+import os
+import wave
+import subprocess
+import logging
+import ctypes
+import threading
+import time
+import numpy as np
+import ollama
+from faster_whisper import WhisperModel
+from piper import PiperVoice
+import pygame
 
-# Define the API endpoint
-OLLAMA_API_URL = "http://localhost:11434/api/generate"
+# ─── Suppress noisy warnings ────────────────────────────────────────────────
+os.environ['ORT_LOGGING_LEVEL'] = '3'
+os.environ['TF_CPP_MIN_LOG_LEVEL'] = '3'
+logging.getLogger('faster_whisper').setLevel(logging.ERROR)
 
-# Define the payload for Qwen 5
-payload = {
-    "model": "qwen5",
-    "prompt": "Why is the sky blue?",
-    "stream": False
-}
+ERROR_HANDLER_FUNC = ctypes.CFUNCTYPE(
+    None, ctypes.c_char_p, ctypes.c_int,
+    ctypes.c_char_p, ctypes.c_int, ctypes.c_char_p
+)
+c_error_handler = ERROR_HANDLER_FUNC(lambda *args: None)
+asound = ctypes.CDLL('libasound.so.2')
+asound.snd_lib_error_set_handler(c_error_handler)
 
-# Send a request to Ollama
-response = requests.post(OLLAMA_API_URL, json=payload)
+# ─── Configuration ───────────────────────────────────────────────────────────
+MIC_CARD      = "hw:3,0"          # USB PnP Sound Device
+MIC_FORMAT    = "S16_LE"          
+MIC_RATE      = "48000"
+MIC_CHANNELS  = "1"               
+RECORD_SECS   = 4                 
+WAVE_INPUT    = "/tmp/input.wav"
+WAVE_OUTPUT   = "/tmp/output.wav"
+OLLAMA_MODEL  = "qwen2.5:0.5b"    # Active lightweight Qwen model
+PIPER_MODEL   = "/home/manavbisht/piper-voices/en_US-lessac-high.onnx"
 
-# Print the response
-print(response.json()["response"])
+# ─── GUI / Face State Management ─────────────────────────────────────────────
+current_state = "idle"
+face_lock = threading.Lock()
+
+def face_gui_loop():
+    global current_state
+    pygame.init()
+    width, height = 400, 300
+    screen = pygame.display.set_mode((width, height))
+    pygame.display.set_caption("AI Assistant Face")
+    clock = pygame.time.Clock()
+
+    blink_timer = 0
+    is_blinking = False
+
+    while True:
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                pygame.quit()
+                return
+
+        with face_lock:
+            state = current_state
+
+        screen.fill((20, 20, 30))
+
+        white = (240, 240, 240)
+        accent_color = (100, 200, 255) if state != "thinking" else (255, 180, 50)
+        
+        center_x, center_y = width // 2, height // 2
+        
+        if state in ["idle", "listening"]:
+            blink_timer += 1
+            if blink_timer > 120:
+                is_blinking = True
+                if blink_timer > 130:
+                    is_blinking = False
+                    blink_timer = 0
+        else:
+            is_blinking = False
+
+        # Draw Eyes
+        eye_y = center_y - 30
+        left_eye_x = center_x - 60
+        right_eye_x = center_x + 60
+
+        if is_blinking:
+            pygame.draw.line(screen, white, (left_eye_x - 20, eye_y), (left_eye_x + 20, eye_y), 4)
+            pygame.draw.line(screen, white, (right_eye_x - 20, eye_y), (right_eye_x + 20, eye_y), 4)
+        else:
+            if state == "thinking":
+                pygame.draw.line(screen, accent_color, (left_eye_x - 15, eye_y - 10), (left_eye_x + 15, eye_y + 10), 5)
+                pygame.draw.line(screen, accent_color, (right_eye_x - 15, eye_y + 10), (right_eye_x + 15, eye_y - 10), 5)
+            elif state == "listening":
+                pygame.draw.circle(screen, accent_color, (left_eye_x, eye_y), 22)
+                pygame.draw.circle(screen, accent_color, (right_eye_x, eye_y), 22)
+            else:
+                pygame.draw.circle(screen, white, (left_eye_x, eye_y), 18)
+                pygame.draw.circle(screen, white, (right_eye_x, eye_y), 18)
+
+        # Draw Mouth
+        mouth_y = center_y + 40
+        if state == "speaking":
+            mouth_height = int(15 + 10 * np.sin(time.time() * 20))
+            pygame.draw.rect(screen, accent_color, (center_x - 25, mouth_y, 50, mouth_height), border_radius=8)
+        elif state == "thinking":
+            pygame.draw.line(screen, accent_color, (center_x - 20, mouth_y + 5), (center_x + 20, mouth_y + 5), 4)
+        elif state == "listening":
+            pygame.draw.circle(screen, accent_color, (center_x, mouth_y + 5), 12)
+        else:
+            pygame.draw.arc(screen, white, (center_x - 25, mouth_y - 10, 50, 30), 3.14, 6.28, 4)
+
+        pygame.display.flip()
+        clock.tick(30)
+
+def set_face_state(new_state):
+    global current_state
+    with face_lock:
+        current_state = new_state
+
+# ─── Load models at startup (once) ──────────────────────────────────────────
+print("⏳ Loading speech recognition model...")
+whisper_model = WhisperModel("tiny", device="cpu", compute_type="int8")
+print("✅ Speech recognition ready!")
+
+print("⏳ Loading text-to-speech model...")
+piper_voice = PiperVoice.load(PIPER_MODEL)
+print("✅ Text-to-speech ready!")
+
+def record_audio():
+    set_face_state("listening")
+    print("🎤 Listening... speak now")
+    if os.path.exists(WAVE_INPUT):
+        os.remove(WAVE_INPUT)
+    subprocess.run([
+        "arecord",
+        "-D", MIC_CARD,
+        "-f", MIC_FORMAT,
+        "-r", MIC_RATE,
+        "-c", MIC_CHANNELS,
+        "-d", str(RECORD_SECS),
+        WAVE_INPUT
+    ], stderr=subprocess.DEVNULL, stdout=subprocess.DEVNULL)
+    print("✅ Recording done")
+
+def transcribe():
+    print("🧠 Transcribing...")
+    segments, _ = whisper_model.transcribe(WAVE_INPUT, language="en", beam_size=1)
+    text = " ".join([s.text for s in segments]).strip()
+    print(f"📝 You said: {text}")
+    return text
+
+def ask_ai(prompt):
+    set_face_state("thinking")
+    print("🤖 Thinking...")
+    response = ollama.chat(
+        model=OLLAMA_MODEL,
+        messages=[
+            {
+                "role": "system",
+                "content": "Reply in max 5 words. No punctuation, no markdown."
+            },
+            {
+                "role": "user",
+                "content": prompt
+            }
+        ],
+        options={
+            "num_predict": 15,
+            "temperature": 0.1
+        }
+    )
+    answer = response["message"]["content"]
+    for char in ['*', '#', '`', '_', '-', '.', '!', '?']:
+        answer = answer.replace(char, '')
+    answer = answer.strip()
+    print(f"💬 Qwen: {answer}")
+    return answer
+
+def speak(text):
+    set_face_state("speaking")
+    print("🔊 Speaking...")
+    with wave.open(WAVE_OUTPUT, 'wb') as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(22050)
+        for chunk in piper_voice.synthesize(text):
+            audio_int16 = (chunk.audio_float_array * 32767).astype(np.int16)
+            wf.writeframes(audio_int16.tobytes())
+    subprocess.run(
+        ['aplay', WAVE_OUTPUT],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL
+    )
+    set_face_state("idle")
+
+# ─── Main Execution Loop ─────────────────────────────────────────────────────
+if __name__ == "__main__":
+    gui_thread = threading.Thread(target=face_gui_loop, daemon=True)
+    gui_thread.start()
+
+    print("\n=== Cleaned Qwen Face Voice Assistant Started ===")
+    
+    try:
+        while True:
+            time.sleep(1)
+            record_audio()
+            question = transcribe().lower()
+            
+            if not question:
+                print("⚠ Nothing detected, try again\n")
+                set_face_state("idle")
+                continue
+
+            if any(word in question for word in ["hello", "hi", "hey"]):
+                answer = "Hello there."
+            elif "time" in question:
+                import datetime
+                answer = datetime.datetime.now().strftime("The time is %I:%M %p.")
+            elif any(word in question for word in ["exit", "quit", "stop"]):
+                print("Goodbye!")
+                break
+            else:
+                answer = ask_ai(question)
+
+            speak(answer)
+            print()
+    except KeyboardInterrupt:
+        print("Exiting...")
+        pygame.quit()
                 </pre>
             </div>
             <p>
